@@ -1,0 +1,48 @@
+x-backend: &backend
+  build: ./backend
+  restart: unless-stopped
+  environment:
+    DATABASE_URL: postgresql+psycopg://agency:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/agency
+    COOKIE_SECURE: ${COOKIE_SECURE:-true}
+    OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    BUSINESS_TIMEZONE: ${BUSINESS_TIMEZONE:-Australia/Sydney}
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: agency
+      POSTGRES_DB: agency
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agency -d agency"]
+      interval: 5s
+      retries: 20
+
+  api:
+    <<: *backend
+    command: sh -c "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    depends_on: { db: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 5s
+      retries: 20
+
+  worker:
+    <<: *backend
+    command: python -m app.worker
+    stop_grace_period: 140s
+    depends_on: { api: { condition: service_healthy } }
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    # Reachable from this computer only. Put an HTTPS proxy in front before opening it wider.
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: { api: { condition: service_healthy } }
+
+volumes:
+  database:

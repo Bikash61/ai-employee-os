@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
+  --color-navy: #0e1b33;
+  --color-navy-2: #1a2b4c;
+  --color-ink: #14213d;
+  --color-muted: #55647f;
+  --color-line: #dce4f0;
+  --color-mist: #f3f6fb;
+  --color-blue: #2a5bd0;
+  --color-blue-soft: #e6eefc;
+  --color-amber: #8f5a08;
+  --color-amber-soft: #fdf1dc;
+  --color-red: #b3322a;
+  --color-red-soft: #fce9e7;
+  --color-green: #1a6b50;
+  --color-green-soft: #e2f3ec;
+}
+
+@layer base {
+  body { @apply bg-white font-sans text-[15px] leading-normal text-ink antialiased; }
+  h1 { @apply text-[26px] font-semibold leading-tight tracking-[-0.015em]; }
+  h2 { @apply text-[17px] font-semibold leading-snug; }
+  button, select { @apply cursor-pointer; }
+  button:disabled { @apply cursor-not-allowed; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-blue; }
+  table { font-variant-numeric: tabular-nums; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
